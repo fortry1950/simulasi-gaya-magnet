@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Gaya Magnet Interaktif</title>
+    <!-- Memuat Tailwind CSS untuk tata letak dan desain responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: pan-y;
+        }
+        canvas {
+            touch-action: none; /* Mencegah scroll halaman saat menggeser magnet di layar sentuh */
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        /* Kustomisasi slider range */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #cbd5e1;
+            height: 0.5rem;
+            border-radius: 9999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -4px;
+            background-color: #2563eb;
+            height: 1rem;
+            width: 1rem;
+            border-radius: 9999px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Aplikasi -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 shadow-sm sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 via-slate-200 to-blue-600 flex items-center justify-center shadow-inner border border-slate-300">
+                    <span class="font-extrabold text-xs text-slate-900 bg-white/80 px-1.5 py-0.5 rounded">U|S</span>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Simulasi Gaya Magnet</h1>
+                    <p class="text-xs text-slate-500">Lab Fisika Interaktif • Tarik-Menarik & Tolak-Menolak</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btnReset" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 text-xs sm:text-sm font-semibold rounded-xl transition flex items-center gap-1.5 border border-slate-200">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    Reset Posisi
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        
+        <!-- Area Kanvas Simulasi (8 Kolom di Layar Besar) -->
+        <div class="lg:col-span-8 flex flex-col gap-3">
+            <div class="relative w-full h-[380px] sm:h-[460px] lg:h-[520px] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <!-- Label Petunjuk Singkat di Atas Kanvas -->
+                <div class="absolute top-3 left-3 z-10 pointer-events-none bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm text-xs text-slate-600 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Geser (drag) magnet batang untuk mengamati interaksi medan magnet</span>
+                </div>
+
+                <!-- Legenda Kutub di Sudut Kanan Atas Kanvas -->
+                <div class="absolute top-3 right-3 z-10 pointer-events-none bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm text-xs font-medium flex items-center gap-3">
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-red-600 inline-block"></span> Utara (U)</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-sm bg-blue-600 inline-block"></span> Selatan (S)</span>
+                </div>
+
+                <!-- Elemen Kanvas Interaktif -->
+                <canvas id="simCanvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Panel Kontrol Cepat di Bawah Kanvas -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <!-- Flip Magnet 1 -->
+                <button id="btnFlip1" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:scale-[0.98] border border-slate-200 transition flex items-center justify-between">
+                    <div class="text-left">
+                        <div class="text-xs font-semibold text-slate-500">Magnet A (Kiri)</div>
+                        <div class="text-sm font-bold text-slate-800">Balik Kutub</div>
+                    </div>
+                    <span class="p-2 rounded-lg bg-white shadow-sm border border-slate-200 text-slate-700">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                    </span>
+                </button>
+
+                <!-- Flip Magnet 2 -->
+                <button id="btnFlip2" class="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 active:scale-[0.98] border border-slate-200 transition flex items-center justify-between">
+                    <div class="text-left">
+                        <div class="text-xs font-semibold text-slate-500">Magnet B (Kanan)</div>
+                        <div class="text-sm font-bold text-slate-800">Balik Kutub</div>
+                    </div>
+                    <span class="p-2 rounded-lg bg-white shadow-sm border border-slate-200 text-slate-700">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                    </span>
+                </button>
+
+                <!-- Toggle Fisika Bebas / Terkunci -->
+                <button id="btnPhysicsToggle" class="p-3 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-[0.98] border border-amber-200 transition flex items-center justify-between">
+                    <div class="text-left">
+                        <div class="text-xs font-semibold text-amber-700">Mode Gerak</div>
+                        <div id="physicsStatusText" class="text-sm font-bold text-amber-900">Posisi Terkunci</div>
+                    </div>
+                    <span id="physicsIcon" class="p-2 rounded-lg bg-white shadow-sm border border-amber-200 text-amber-700">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    </span>
+                </button>
+
+                <!-- Slider Kuat Medan Magnet -->
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-center">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label for="strengthSlider" class="text-xs font-semibold text-slate-600">Kuat Medan</label>
+                        <span id="strengthValue" class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">100%</span>
+                    </div>
+                    <input id="strengthSlider" type="range" min="30" max="180" value="100" class="w-full">
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Informasi Real-Time & Edukasi (4 Kolom di Layar Besar) -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+            
+            <!-- Kartu Status Interaksi Real-Time -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3">Data Pengamatan Real-Time</h2>
+                
+                <!-- Badge Status Tarik-Menarik / Tolak-Menolak -->
+                <div id="interactionBox" class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 mb-4 transition-colors duration-200">
+                    <div class="text-xs font-semibold text-emerald-700 mb-0.5">Sifat Interaksi Kutub Terdekat:</div>
+                    <div id="interactionTitle" class="text-xl font-extrabold text-emerald-900 flex items-center gap-2">
+                        <span>Tarik-Menarik</span>
+                    </div>
+                    <p id="interactionDesc" class="text-xs text-emerald-800 mt-1">Kutub Selatan (S) berhadapan dengan kutub Utara (U).</p>
+                </div>
+
+                <!-- Metrik Jarak & Gaya Relatif -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <div class="text-xs text-slate-500">Jarak Antar Kutub</div>
+                        <div id="distanceDisplay" class="text-lg font-bold text-slate-800 mt-0.5">12.0 cm</div>
+                    </div>
+                    <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+                        <div class="text-xs text-slate-500">Kekuatan Gaya</div>
+                        <div id="forceDisplay" class="text-lg font-bold text-blue-600 mt-0.5">45 N</div>
+                    </div>
+                </div>
+
+                <!-- Visual Bar Kekuatan Gaya -->
+                <div>
+                    <div class="flex justify-between text-xs font-medium text-slate-500 mb-1">
+                        <span>Intensitas Gaya Magnet</span>
+                        <span id="forceLevelText">Sedang</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="forceBar" class="h-full bg-blue-600 rounded-full transition-all duration-100" style="width: 45%;"></div>
+                    </div>
+                </div>
+
+                <!-- Toggle Opsi Visual Tambahan -->
+                <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                        <input type="checkbox" id="toggleFieldLines" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                        <span>Garis Medan</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                        <input type="checkbox" id="toggleCompasses" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                        <span>Jarum Kompas</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Kartu Materi Konsep Gaya Magnet (SD/SMP) -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex-1">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="p-1.5 rounded-lg bg-blue-100 text-blue-700">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                    </span>
+                    <h2 class="text-sm font-bold text-slate-800">Konsep Singkat Gaya Magnet</h2>
+                </div>
+                
+                <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    <li class="flex items-start gap-2">
+                        <span class="font-bold text-blue-600 mt-0.5">1.</span>
+                        <span><strong>Dua Kutub Magnet:</strong> Setiap magnet memiliki kutub <strong>Utara (U)</strong> dan kutub <strong>Selatan (S)</strong> tempat gaya magnet paling kuat berada.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="font-bold text-blue-600 mt-0.5">2.</span>
+                        <span><strong>Sifat Interaksi:</strong> Kutub yang <strong>tidak senama</strong> (U dan S) akan saling <strong>tarik-menarik</strong>, sedangkan kutub yang <strong>senama</strong> (U-U atau S-S) saling <strong>tolak-menolak</strong>.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="font-bold text-blue-600 mt-0.5">3.</span>
+                        <span><strong>Garis Medan Magnet:</strong> Garis gaya selalu keluar dari kutub <strong>Utara (U)</strong> dan masuk ke kutub <strong>Selatan (S)</strong>. Jarum kompas selalu menunjuk searah garis medan ini.</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="font-bold text-blue-600 mt-0.5">4.</span>
+                        <span><strong>Pengaruh Jarak:</strong> Semakin dekat jarak kedua magnet, semakin kuat gaya tarik atau gaya tolak yang dihasilkan.</span>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        /**
+         * SIMULASI GAYA MAGNET INTERAKTIF
+         * Menggunakan model dipol magnetik (kutub Utara +q dan kutub Selatan -q)
+         * untuk menghitung vektor medan magnet B, garis medan, orientasi kompas,
+         * serta gaya interaksi (tarik-menarik / tolak-menolak) antar dua magnet batang.
+         */
+        window.onload = function () {
+            const canvas = document.getElementById('simCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // Referensi elemen UI
+            const btnReset = document.getElementById('btnReset');
+            const btnFlip1 = document.getElementById('btnFlip1');
+            const btnFlip2 = document.getElementById('btnFlip2');
+            const btnPhysicsToggle = document.getElementById('btnPhysicsToggle');
+            const physicsStatusText = document.getElementById('physicsStatusText');
+            const physicsIcon = document.getElementById('physicsIcon');
+            const strengthSlider = document.getElementById('strengthSlider');
+            const strengthValue = document.getElementById('strengthValue');
+
+            const interactionBox = document.getElementById('interactionBox');
+            const interactionTitle = document.getElementById('interactionTitle');
+            const interactionDesc = document.getElementById('interactionDesc');
+            const distanceDisplay = document.getElementById('distanceDisplay');
+            const forceDisplay = document.getElementById('forceDisplay');
+            const forceLevelText = document.getElementById('forceLevelText');
+            const forceBar = document.getElementById('forceBar');
+
+            const toggleFieldLines = document.getElementById('toggleFieldLines');
+            const toggleCompasses = document.getElementById('toggleCompasses');
+
+            // State Simulasi
+            let width = 800;
+            let height = 500;
+            let dpr = window.devicePixelRatio || 1;
+            let fieldStrengthMultiplier = 1.0; // 0.3 sampai 1.8
+            let freePhysicsMode = false; // false = Posisi Terkunci (drag manual), true = Fisika Bebas
+            let showFieldLines = true;
+            let showCompasses = true;
+
+            // Ukuran standar magnet batang
+            const magnetWidth = 136;
+            const magnetHeight = 46;
+
+            // Objek dua magnet batang
+            // flipped: false => Kiri = Utara (Merah), Kanan = Selatan (Biru)
+            // flipped: true  => Kiri = Selatan (Biru), Kanan = Utara (Merah)
+            const magnets = [
+                {
+                    id: 1,
+                    label: 'A',
+                    x: 240,
+                    y: 250,
+                    vx: 0,
+                    vy: 0,
+                    flipped: false, // U di kiri, S di kanan
+                    isDragging: false,
+                    dragOffsetX: 0,
+                    dragOffsetY: 0
+                },
+                {
+                    id: 2,
+                    label: 'B',
+                    x: 540,
+                    y: 250,
+                    vx: 0,
+                    vy: 0,
+                    flipped: false, // U di kiri, S di kanan (berhadapan dengan S milik Magnet A -> Tarik-menarik)
+                    isDragging: false,
+                    dragOffsetX: 0,
+                    dragOffsetY: 0
+                }
+            ];
+
+            let activeDragMagnet = null;
+
+            // Mengatur ukuran kanvas agar responsif dan tajam di layar Retina/Mobile
+            function resizeCanvas() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                const oldW = width;
+                const oldH = height;
+
+                width = rect.width;
+                height = rect.height;
+                dpr = window.devicePixelRatio || 1;
+
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                // Menyesuaikan posisi magnet secara proporsional saat ukuran layar berubah
+                if (oldW > 0 && oldH > 0) {
+                    magnets.forEach(m => {
+                        m.x = Math.max(magnetWidth / 2 + 10, Math.min(width - magnetWidth / 2 - 10, (m.x / oldW) * width));
+                        m.y = Math.max(magnetHeight / 2 + 10, Math.min(height - magnetHeight / 2 - 10, (m.y / oldH) * height));
+                    });
+                }
+            }
+
+            // Reset posisi magnet ke posisi awal yang ideal
+            function resetPositions() {
+                magnets[0].x = width * 0.30;
+                magnets[0].y = height * 0.52;
+                magnets[0].vx = 0;
+                magnets[0].vy = 0;
+                magnets[0].flipped = false;
+
+                magnets[1].x = width * 0.70;
+                magnets[1].y = height * 0.52;
+                magnets[1].vx = 0;
+                magnets[1].vy = 0;
+                magnets[1].flipped = false;
+            }
+
+            // Mendapatkan koordinat kutub Utara (N) dan kutub Selatan (S) dari sebuah magnet
+            function getPoles(m) {
+                const poleOffset = magnetWidth * 0.36;
+                if (!m.flipped) {
+                    // Utara di Kiri, Selatan di Kanan
+                    return {
+                        north: { x: m.x - poleOffset, y: m.y, charge: 1 },
+                        south: { x: m.x + poleOffset, y: m.y, charge: -1 }
+                    };
+                } else {
+                    // Selatan di Kiri, Utara di Kanan
+                    return {
+                        south: { x: m.x - poleOffset, y: m.y, charge: -1 },
+                        north: { x: m.x + poleOffset, y: m.y, charge: 1 }
+                    };
+                }
+            }
+
+            // Menghitung vektor medan magnet B = (Bx, By) pada titik (px, py)
+            function calculateMagneticField(px, py) {
+                let bx = 0;
+                let by = 0;
+                const softening = 280; // Mencegah singularitas tak hingga tepat di titik pusat kutub
+
+                for (let i = 0; i < magnets.length; i++) {
+                    const poles = getPoles(magnets[i]);
+                    const poleList = [poles.north, poles.south];
+
+                    for (let j = 0; j < poleList.length; j++) {
+                        const p = poleList[j];
+                        const dx = px - p.x;
+                        const dy = py - p.y;
+                        const r2 = dx * dx + dy * dy + softening;
+                        const r = Math.sqrt(r2);
+                        const mag = (p.charge * fieldStrengthMultiplier * 12000) / (r2 * r);
+
+                        bx += mag * dx;
+                        by += mag * dy;
+                    }
+                }
+                return { bx, by };
+            }
+
+            // Menghitung gaya interaksi magnetik antara Magnet A dan Magnet B
+            function computeMagnetForces() {
+                const p1 = getPoles(magnets[0]);
+                const p2 = getPoles(magnets[1]);
+
+                const poles1 = [p1.north, p1.south];
+                const poles2 = [p2.north, p2.south];
+
+                let fxOn2 = 0;
+                let fyOn2 = 0;
+
+                // Hukum Coulomb untuk kutub magnet: F = k * (q1 * q2) / r^2
+                // Jika q1 * q2 > 0 (senama), gaya tolak-menolak (menjauh dari p1)
+                // Jika q1 * q2 < 0 (berlawanan), gaya tarik-menarik (mendekat ke p1)
+                const kConstant = 380000 * fieldStrengthMultiplier * fieldStrengthMultiplier;
+
+                for (let i = 0; i < poles1.length; i++) {
+                    for (let j = 0; j < poles2.length; j++) {
+                        const a = poles1[i];
+                        const b = poles2[j];
+                        const dx = b.x - a.x;
+                        const dy = b.y - a.y;
+                        const distSq = Math.max(dx * dx + dy * dy, 900);
+                        const dist = Math.sqrt(distSq);
+
+                        const forceMag = (kConstant * (a.charge * b.charge)) / distSq;
+                        fxOn2 += forceMag * (dx / dist);
+                        fyOn2 += forceMag * (dy / dist);
+                    }
+                }
+
+                // Mencari dua kutub yang jaraknya paling dekat untuk indikator status
+                let minPoleDist = Infinity;
+                let closestPair = null;
+
+                for (let i = 0; i < poles1.length; i++) {
+                    for (let j = 0; j < poles2.length; j++) {
+                        const a = poles1[i];
+                        const b = poles2[j];
+                        const d = Math.hypot(b.x - a.x, b.y - a.y);
+                        if (d < minPoleDist) {
+                            minPoleDist = d;
+                            closestPair = { a, b };
+                        }
+                    }
+                }
+
+                return {
+                    fxOn2,
+                    fyOn2,
+                    minPoleDist,
+                    closestPair
+                };
+            }
+
+            // Update simulasi fisika jika mode Fisika Bebas diaktifkan
+            function updatePhysics(forceData) {
+                if (!freePhysicsMode) {
+                    magnets[0].vx = 0;
+                    magnets[0].vy = 0;
+                    magnets[1].vx = 0;
+                    magnets[1].vy = 0;
+                    return;
+                }
+
+                const damping = 0.86; // Redaman gesekan permukaan meja
+                const accelScale = 0.045;
+
+                // Gaya aksi-reaksi (Hukum III Newton)
+                if (!magnets[0].isDragging) {
+                    magnets[0].vx = (magnets[0].vx - forceData.fxOn2 * accelScale) * damping;
+                    magnets[0].vy = (magnets[0].vy - forceData.fyOn2 * accelScale) * damping;
+                    magnets[0].x += magnets[0].vx;
+                    magnets[0].y += magnets[0].vy;
+                }
+
+                if (!magnets[1].isDragging) {
+                    magnets[1].vx = (magnets[1].vx + forceData.fxOn2 * accelScale) * damping;
+                    magnets[1].vy = (magnets[1].vy + forceData.fyOn2 * accelScale) * damping;
+                    magnets[1].x += magnets[1].vx;
+                    magnets[1].y += magnets[1].vy;
+                }
+
+                // Deteksi tumbukan antar dua magnet batang (AABB) agar tidak saling menembus
+                resolveMagnetCollision();
+
+                // Batasi agar magnet tetap di dalam kanvas
+                const marginX = magnetWidth / 2 + 12;
+                const marginY = magnetHeight / 2 + 12;
+
+                magnets.forEach(m => {
+                    if (m.x < marginX) { m.x = marginX; m.vx *= -0.4; }
+                    if (m.x > width - marginX) { m.x = width - marginX; m.vx *= -0.4; }
+                    if (m.y < marginY) { m.y = marginY; m.vy *= -0.4; }
+                    if (m.y > height - marginY) { m.y = height - marginY; m.vy *= -0.4; }
+                });
+            }
+
+            // Resolusi tumbukan persegi panjang agar kedua magnet menempel realistis saat tarik-menarik
+            function resolveMagnetCollision() {
+                const m1 = magnets[0];
+                const m2 = magnets[1];
+
+                const dx = m2.x - m1.x;
+                const dy = m2.y - m1.y;
+                const overlapX = magnetWidth - Math.abs(dx);
+                const overlapY = magnetHeight - Math.abs(dy);
+
+                if (overlapX > 0 && overlapY > 0) {
+                    if (overlapX < overlapY) {
+                        const sign = dx >= 0 ? 1 : -1;
+                        if (!m1.isDragging && !m2.isDragging) {
+                            m1.x -= sign * overlapX * 0.5;
+                            m2.x += sign * overlapX * 0.5;
+                        } else if (m1.isDragging) {
+                            m2.x += sign * overlapX;
+                        } else if (m2.isDragging) {
+                            m1.x -= sign * overlapX;
+                        }
+                        m1.vx = 0;
+                        m2.vx = 0;
+                    } else {
+                        const sign = dy >= 0 ? 1 : -1;
+                        if (!m1.isDragging && !m2.isDragging) {
+                            m1.y -= sign * overlapY * 0.5;
+                            m2.y += sign * overlapY * 0.5;
+                        } else if (m1.isDragging) {
+                            m2.y += sign * overlapY;
+                        } else if (m2.isDragging) {
+                            m1.y -= sign * overlapY;
+                        }
+                        m1.vy = 0;
+                        m2.vy = 0;
+                    }
+                }
+            }
+
+            // Menggambar pola latar grid halus seperti kertas grafik laboratorium
+            function drawBackgroundGrid() {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, height);
+
+                const step = 32;
+                ctx.strokeStyle = '#f1f5f9';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let x = step; x < width; x += step) {
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, height);
+                }
+                for (let y = step; y < height; y += step) {
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(width, y);
+                }
+                ctx.stroke();
+            }
+
+            // Menggambar garis medan magnet (keluar dari Utara -> masuk ke Selatan)
+            function drawFieldLines() {
+                if (!showFieldLines) return;
+
+                const numLinesPerMagnet = 14;
+                const stepSize = 7;
+                const maxSteps = 130;
+
+                ctx.lineWidth = 1.4;
+
+                magnets.forEach(m => {
+                    const poles = getPoles(m);
+                    const nPole = poles.north;
+
+                    // Titik-titik awal di sekeliling kutub Utara
+                    for (let i = 0; i < numLinesPerMagnet; i++) {
+                        const angle = (i / numLinesPerMagnet) * Math.PI * 2;
+                        let cx = nPole.x + Math.cos(angle) * 14;
+                        let cy = nPole.y + Math.sin(angle) * 14;
+
+                        ctx.beginPath();
+                        ctx.moveTo(cx, cy);
+
+                        let arrowPlaced = false;
+                        let arrowX = 0, arrowY = 0, arrowAngle = 0;
+
+                        for (let s = 0; s < maxSteps; s++) {
+                            const { bx, by } = calculateMagneticField(cx, cy);
+                            const mag = Math.hypot(bx, by);
+                            if (mag < 0.0001) break;
+
+                            const nx = bx / mag;
+                            const ny = by / mag;
+
+                            cx += nx * stepSize;
+                            cy += ny * stepSize;
+
+                            ctx.lineTo(cx, cy);
+
+                            // Simpan titik tengah garis untuk menggambar panah arah medan
+                            if (s === 24) {
+                                arrowPlaced = true;
+                                arrowX = cx;
+                                arrowY = cy;
+                                arrowAngle = Math.atan2(ny, nx);
+                            }
+
+                            // Berhenti jika garis mencapai kutub Selatan mana pun
+                            let hitSouth = false;
+                            for (let k = 0; k < magnets.length; k++) {
+                                const sPole = getPoles(magnets[k]).south;
+                                if (Math.hypot(cx - sPole.x, cy - sPole.y) < 13) {
+                                    hitSouth = true;
+                                    break;
+                                }
+                            }
+                            if (hitSouth) break;
+
+                            // Berhenti jika keluar terlalu jauh dari kanvas
+                            if (cx < -60 || cx > width + 60 || cy < -60 || cy > height + 60) {
+                                break;
+                            }
+                        }
+
+                        ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+                        ctx.stroke();
+
+                        // Gambar panah kecil penunjuk arah garis medan (Utara -> Selatan)
+                        if (arrowPlaced) {
+                            ctx.save();
+                            ctx.translate(arrowX, arrowY);
+                            ctx.rotate(arrowAngle);
+                            ctx.fillStyle = 'rgba(71, 85, 105, 0.55)';
+                            ctx.beginPath();
+                            ctx.moveTo(4, 0);
+                            ctx.lineTo(-4, -3);
+                            ctx.lineTo(-4, 3);
+                            ctx.closePath();
+                            ctx.fill();
+                            ctx.restore();
+                        }
+                    }
+                });
+            }
+
+            // Menggambar kisi-kisi jarum kompas uji kecil di kanvas
+            function drawCompassGrid() {
+                if (!showCompasses) return;
+
+                const spacing = width < 500 ? 46 : 54;
+                const needleLen = 11;
+
+                for (let x = spacing / 2; x < width; x += spacing) {
+                    for (let y = spacing / 2 + 20; y < height - 10; y += spacing) {
+                        // Lewati kompas yang tertutup badan magnet
+                        let insideMagnet = false;
+                        for (let i = 0; i < magnets.length; i++) {
+                            const m = magnets[i];
+                            if (Math.abs(x - m.x) < magnetWidth / 2 + 10 && Math.abs(y - m.y) < magnetHeight / 2 + 10) {
+                                insideMagnet = true;
+                                break;
+                            }
+                        }
+                        if (insideMagnet) continue;
+
+                        const { bx, by } = calculateMagneticField(x, y);
+                        const angle = Math.atan2(by, bx);
+
+                        ctx.save();
+                        ctx.translate(x, y);
+
+                        // Lingkaran wadah kompas tipis
+                        ctx.beginPath();
+                        ctx.arc(0, 0, needleLen + 2, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(248, 250, 252, 0.8)';
+                        ctx.fill();
+                        ctx.strokeStyle = 'rgba(203, 213, 225, 0.7)';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+
+                        ctx.rotate(angle);
+
+                        // Ujung Utara Jarum Kompas (Merah - menunjuk searah medan magnet B)
+                        ctx.beginPath();
+                        ctx.moveTo(needleLen, 0);
+                        ctx.lineTo(0, -2.8);
+                        ctx.lineTo(0, 2.8);
+                        ctx.closePath();
+                        ctx.fillStyle = '#ef4444';
+                        ctx.fill();
+
+                        // Ujung Selatan Jarum Kompas (Biru/Abu)
+                        ctx.beginPath();
+                        ctx.moveTo(-needleLen, 0);
+                        ctx.lineTo(0, -2.8);
+                        ctx.lineTo(0, 2.8);
+                        ctx.closePath();
+                        ctx.fillStyle = '#3b82f6';
+                        ctx.fill();
+
+                        // Poros tengah
+                        ctx.beginPath();
+                        ctx.arc(0, 0, 1.5, 0, Math.PI * 2);
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fill();
+
+                        ctx.restore();
+                    }
+                }
+            }
+
+            // Menggambar panah vektor gaya interaksi di atas masing-masing magnet
+            function drawForceVectors(forceData) {
+                const { fxOn2, fyOn2 } = forceData;
+                const mag = Math.hypot(fxOn2, fyOn2);
+                if (mag < 2) return;
+
+                const arrowLen = Math.min(75, Math.max(18, mag * 0.28));
+                const angle = Math.atan2(fyOn2, fxOn2);
+                const isAttracting = forceData.closestPair && (forceData.closestPair.a.charge !== forceData.closestPair.b.charge);
+                const color = isAttracting ? '#059669' : '#e11d48';
+
+                // Vektor Gaya pada Magnet A (berlawanan arah dengan Magnet B)
+                drawSingleForceArrow(magnets[0].x, magnets[0].y - magnetHeight / 2 - 16, angle + Math.PI, arrowLen, color);
+                // Vektor Gaya pada Magnet B
+                drawSingleForceArrow(magnets[1].x, magnets[1].y - magnetHeight / 2 - 16, angle, arrowLen, color);
+            }
+
+            function drawSingleForceArrow(x, y, angle, length, color) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(angle);
+
+                ctx.strokeStyle = color;
+                ctx.fillStyle = color;
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+
+                // Garis batang panah
+                ctx.beginPath();
+                ctx.moveTo(-length / 2, 0);
+                ctx.lineTo(length / 2, 0);
+                ctx.stroke();
+
+                // Kepala panah
+                ctx.beginPath();
+                ctx.moveTo(length / 2 + 6, 0);
+                ctx.lineTo(length / 2 - 4, -5);
+                ctx.lineTo(length / 2 - 4, 5);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            // Menggambar satu magnet batang dengan sudut membulat dan label U / S
+            function drawMagnet(m) {
+                const x = m.x - magnetWidth / 2;
+                const y = m.y - magnetHeight / 2;
+                const halfW = magnetWidth / 2;
+                const radius = 10;
+
+                ctx.save();
+
+                // Efek bayangan saat magnet diangkat/digeser
+                if (m.isDragging) {
+                    ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
+                    ctx.shadowBlur = 16;
+                    ctx.shadowOffsetY = 6;
+                } else {
+                    ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+                    ctx.shadowBlur = 8;
+                    ctx.shadowOffsetY = 3;
+                }
+
+                // Tentukan warna sisi kiri dan kanan
+                const leftIsNorth = !m.flipped;
+                const leftColor = leftIsNorth ? '#dc2626' : '#2563eb';   // Merah = U, Biru = S
+                const rightColor = leftIsNorth ? '#2563eb' : '#dc2626';
+                const leftText = leftIsNorth ? 'U' : 'S';
+                const rightText = leftIsNorth ? 'S' : 'U';
+
+                // Gambar bagian Kiri Magnet (rounded left corners)
+                ctx.fillStyle = leftColor;
+                ctx.beginPath();
+                ctx.moveTo(x + radius, y);
+                ctx.lineTo(x + halfW, y);
+                ctx.lineTo(x + halfW, y + magnetHeight);
+                ctx.lineTo(x + radius, y + magnetHeight);
+                ctx.quadraticCurveTo(x, y + magnetHeight, x, y + magnetHeight - radius);
+                ctx.lineTo(x, y + radius);
+                ctx.quadraticCurveTo(x, y, x + radius, y);
+                ctx.closePath();
+                ctx.fill();
+
+                // Gambar bagian Kanan Magnet (rounded right corners)
+                ctx.fillStyle = rightColor;
+                ctx.beginPath();
+                ctx.moveTo(x + halfW, y);
+                ctx.lineTo(x + magnetWidth - radius, y);
+                ctx.quadraticCurveTo(x + magnetWidth, y, x + magnetWidth, y + radius);
+                ctx.lineTo(x + magnetWidth, y + magnetHeight - radius);
+                ctx.quadraticCurveTo(x + magnetWidth, y + magnetHeight, x + magnetWidth - radius, y + magnetHeight);
+                ctx.lineTo(x + halfW, y + magnetHeight);
+                ctx.closePath();
+                ctx.fill();
+
+                // Reset shadow untuk elemen detail di dalam magnet
+                ctx.shadowColor = 'transparent';
+
+                // Garis pemisah tengah
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(x + halfW, y + 2);
+                ctx.lineTo(x + halfW, y + magnetHeight - 2);
+                ctx.stroke();
+
+                // Bingkai luar magnet
+                ctx.strokeStyle = m.isDragging ? '#0f172a' : 'rgba(15, 23, 42, 0.25)';
+                ctx.lineWidth = m.isDragging ? 2 : 1.5;
+                ctx.beginPath();
+                ctx.roundRect(x, y, magnetWidth, magnetHeight, radius);
+                ctx.stroke();
+
+                // Teks Kutub (U dan S)
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '800 18px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(leftText, x + halfW * 0.5, m.y + 1);
+                ctx.fillText(rightText, x + halfW * 1.5, m.y + 1);
+
+                // Label kecil nama magnet (Magnet A / B) di bawah magnet
+                ctx.fillStyle = '#64748b';
+                ctx.font = '600 11px Inter, sans-serif';
+                ctx.fillText(`Magnet ${m.label}`, m.x, y + magnetHeight + 14);
+
+                ctx.restore();
+            }
+
+            // Memperbarui teks dan indikator pada Panel Informasi Real-Time
+            function updateDashboardUI(forceData) {
+                const { fxOn2, fyOn2, minPoleDist, closestPair } = forceData;
+                const forceMagnitude = Math.hypot(fxOn2, fyOn2);
+
+                // Konversi piksel ke satuan sentimeter virtual yang mudah dipahami siswa
+                const cmDist = Math.max(1.0, (minPoleDist / 22)).toFixed(1);
+                // Skala gaya relatif dalam Newton virtual
+                const relativeForce = Math.min(250, Math.round(forceMagnitude * 0.42));
+
+                distanceDisplay.textContent = `${cmDist} cm`;
+                forceDisplay.textContent = `${relativeForce} N`;
+
+                // Update bar kekuatan gaya
+                const percentage = Math.min(100, Math.round((relativeForce / 150) * 100));
+                forceBar.style.width = `${Math.max(5, percentage)}%`;
+
+                if (percentage < 25) {
+                    forceLevelText.textContent = 'Lemah (Jauh)';
+                } else if (percentage < 65) {
+                    forceLevelText.textContent = 'Sedang';
+                } else {
+                    forceLevelText.textContent = 'Sangat Kuat (Dekat)';
+                }
+
+                // Tentukan apakah kutub terdekat senama atau tidak senama
+                if (closestPair) {
+                    const isAttracting = closestPair.a.charge !== closestPair.b.charge;
+                    const poleAName = closestPair.a.charge === 1 ? 'Utara (U)' : 'Selatan (S)';
+                    const poleBName = closestPair.b.charge === 1 ? 'Utara (U)' : 'Selatan (S)';
+
+                    if (isAttracting) {
+                        interactionBox.className = 'p-4 rounded-xl bg-emerald-50 border border-emerald-200 mb-4 transition-colors duration-200';
+                        interactionTitle.className = 'text-xl font-extrabold text-emerald-900 flex items-center gap-2';
+                        interactionTitle.innerHTML = `<span>Tarik-Menarik</span> <span class="text-sm font-bold px-2 py-0.5 bg-emerald-200/70 rounded-lg">→ ←</span>`;
+                        interactionDesc.className = 'text-xs text-emerald-800 mt-1';
+                        interactionDesc.textContent = `Kutub ${poleAName} berdekatan dengan kutub ${poleBName} (tidak senama).`;
+                        forceBar.className = 'h-full bg-emerald-600 rounded-full transition-all duration-100';
+                    } else {
+                        interactionBox.className = 'p-4 rounded-xl bg-rose-50 border border-rose-200 mb-4 transition-colors duration-200';
+                        interactionTitle.className = 'text-xl font-extrabold text-rose-900 flex items-center gap-2';
+                        interactionTitle.innerHTML = `<span>Tolak-Menolak</span> <span class="text-sm font-bold px-2 py-0.5 bg-rose-200/70 rounded-lg">← →</span>`;
+                        interactionDesc.className = 'text-xs text-rose-800 mt-1';
+                        interactionDesc.textContent = `Kutub ${poleAName} berdekatan dengan kutub ${poleBName} (kutub senama).`;
+                        forceBar.className = 'h-full bg-rose-600 rounded-full transition-all duration-100';
+                    }
+                }
+            }
+
+            // Loop animasi utama 60fps
+            function animate() {
+                const forceData = computeMagnetForces();
+                updatePhysics(forceData);
+
+                drawBackgroundGrid();
+                drawFieldLines();
+                drawCompassGrid();
+                drawForceVectors(forceData);
+
+                magnets.forEach(drawMagnet);
+                updateDashboardUI(forceData);
+
+                requestAnimationFrame(animate);
+            }
+
+            // Mendapatkan koordinat kursor/sentuhan relatif terhadap kanvas
+            function getPointerPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                let clientX, clientY;
+
+                if (e.touches && e.touches.length > 0) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            }
+
+            // Event Mulai Geser (Mouse & Touch)
+            function handlePointerDown(e) {
+                const pos = getPointerPos(e);
+
+                // Cek dari magnet paling atas (urutan terbalik)
+                for (let i = magnets.length - 1; i >= 0; i--) {
+                    const m = magnets[i];
+                    if (
+                        Math.abs(pos.x - m.x) <= magnetWidth / 2 + 8 &&
+                        Math.abs(pos.y - m.y) <= magnetHeight / 2 + 8
+                    ) {
+                        activeDragMagnet = m;
+                        m.isDragging = true;
+                        m.vx = 0;
+                        m.vy = 0;
+                        m.dragOffsetX = pos.x - m.x;
+                        m.dragOffsetY = pos.y - m.y;
+                        if (e.cancelable) e.preventDefault();
+                        break;
+                    }
+                }
+            }
+
+            // Event Sedang Menggeser (Mouse & Touch)
+            function handlePointerMove(e) {
+                if (!activeDragMagnet) return;
+                if (e.cancelable) e.preventDefault();
+
+                const pos = getPointerPos(e);
+                const marginX = magnetWidth / 2 + 10;
+                const marginY = magnetHeight / 2 + 10;
+
+                activeDragMagnet.x = Math.max(marginX, Math.min(width - marginX, pos.x - activeDragMagnet.dragOffsetX));
+                activeDragMagnet.y = Math.max(marginY, Math.min(height - marginY, pos.y - activeDragMagnet.dragOffsetY));
+            }
+
+            // Event Selesai Geser (Mouse & Touch)
+            function handlePointerUp() {
+                if (activeDragMagnet) {
+                    activeDragMagnet.isDragging = false;
+                    activeDragMagnet = null;
+                }
+            }
+
+            // Pasang Event Listener Mouse
+            canvas.addEventListener('mousedown', handlePointerDown);
+            window.addEventListener('mousemove', handlePointerMove);
+            window.addEventListener('mouseup', handlePointerUp);
+
+            // Pasang Event Listener Layar Sentuh (Mobile/Tablet)
+            canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+            window.addEventListener('touchmove', handlePointerMove, { passive: false });
+            window.addEventListener('touchend', handlePointerUp);
+
+            // Kontrol Tombol Flip Kutub
+            btnFlip1.addEventListener('click', () => {
+                magnets[0].flipped = !magnets[0].flipped;
+            });
+
+            btnFlip2.addEventListener('click', () => {
+                magnets[1].flipped = !magnets[1].flipped;
+            });
+
+            // Kontrol Toggle Fisika Bebas vs Terkunci
+            btnPhysicsToggle.addEventListener('click', () => {
+                freePhysicsMode = !freePhysicsMode;
+                if (freePhysicsMode) {
+                    btnPhysicsToggle.className = 'p-3 rounded-xl bg-blue-50 hover:bg-blue-100 active:scale-[0.98] border border-blue-200 transition flex items-center justify-between';
+                    physicsStatusText.className = 'text-sm font-bold text-blue-900';
+                    physicsStatusText.textContent = 'Fisika Bebas (Aktif)';
+                    physicsIcon.className = 'p-2 rounded-lg bg-white shadow-sm border border-blue-200 text-blue-700';
+                    physicsIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>`;
+                } else {
+                    btnPhysicsToggle.className = 'p-3 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-[0.98] border border-amber-200 transition flex items-center justify-between';
+                    physicsStatusText.className = 'text-sm font-bold text-amber-900';
+                    physicsStatusText.textContent = 'Posisi Terkunci';
+                    physicsIcon.className = 'p-2 rounded-lg bg-white shadow-sm border border-amber-200 text-amber-700';
+                    physicsIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>`;
+                }
+            });
+
+            // Kontrol Reset Posisi
+            btnReset.addEventListener('click', () => {
+                resetPositions();
+            });
+
+            // Kontrol Slider Kuat Medan Magnet
+            strengthSlider.addEventListener('input', (e) => {
+                const val = parseInt(e.target.value, 10);
+                fieldStrengthMultiplier = val / 100;
+                strengthValue.textContent = `${val}%`;
+            });
+
+            // Kontrol Tampilan Garis Medan & Jarum Kompas
+            toggleFieldLines.addEventListener('change', (e) => {
+                showFieldLines = e.target.checked;
+            });
+
+            toggleCompasses.addEventListener('change', (e) => {
+                showCompasses = e.target.checked;
+            });
+
+            // Penyesuaian saat ukuran layar berubah
+            window.addEventListener('resize', resizeCanvas);
+
+            // Inisialisasi awal
+            resizeCanvas();
+            resetPositions();
+            animate();
+        };
+    </script>
+</body>
+</html>
